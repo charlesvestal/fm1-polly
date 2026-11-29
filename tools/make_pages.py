@@ -662,6 +662,7 @@ def main(argv):
     shutil.copytree(SRC / "docs" / "img", out / "img")
     shutil.copytree(SRC / "docs" / "course" / "img", out / "school" / "img")
     shutil.copytree(SRC / "docs" / "video", out / "video")
+    shutil.copytree(SRC / "base" / "web" / "fonts", out / "fonts")   # the emulator's, mirror's and backup page's fonts (../fonts/fonts.css, fm1-base 61ab59e)
     for mp4 in sorted((SRC / "docs" / "video").glob("*.mp4")):     # the videos' captions and transcripts
         words = video_words(mp4.stem)
         if words:
