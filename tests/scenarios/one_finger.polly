@@ -1,0 +1,134 @@
+# POLLY, ONE-FINGER CHORDS (Setup's SEL list, last): off, one key is no chord; on, one key is a major chord, a black key
+# below it makes it minor, a white key a 7th, both m7; fingered chords as before. Kept with the settings
+wait 300
+expect easy 0
+tapkey 7
+wait 100
+# (the start-up chord, C M7)
+expect chord_root 0
+expect chord_type 2
+key 9 down
+wait 100
+key 9 up
+expect chord_root 0
+listen
+tap GLO
+tap SEL
+turn SELECT 10
+wait 300
+said ONE-FINGER CHORDS off, 11 of 11
+turn ALGO 1
+wait 300
+said ONE-FINGER CHORDS on
+shot one_finger.png
+expect easy 1
+expect dirty 1
+tap HOME
+tap HOME
+wait 300
+expect page 0
+shot one_finger_home.png
+# D (key 9): D major, once 40 ms have passed; the chord sounds: three notes on C1's channel
+hitreset
+key 9 down
+wait 10
+expect chord_root 0
+wait 60
+expect chord_root 2
+expect chord_type 0
+expect ons_ch3 3
+key 9 up
+wait 50
+# a short tap counts too
+tapkey 12
+wait 50
+expect chord_root 5
+# G with F# below it: Gm; letting F# go first keeps it
+key 14 down
+key 13 down
+wait 80
+expect chord_root 7
+expect chord_type 16
+key 13 up
+wait 80
+expect chord_type 16
+key 14 up
+# G with F below it: G7
+key 14 down
+key 12 down
+wait 80
+expect chord_root 7
+expect chord_type 6
+key 12 up
+key 14 up
+# C with B and Bb: Cm7
+key 19 down
+key 18 down
+key 17 down
+wait 80
+expect chord_root 0
+expect chord_type 18
+key 17 up
+key 18 up
+key 19 up
+# fingered: E G C is C
+key 11 down
+key 14 down
+key 19 down
+wait 80
+expect chord_root 0
+expect chord_type 0
+key 11 up
+key 14 up
+key 19 up
+# the band playing: it follows one key, and the keys' own chord does not sound beside it
+tap PLAY
+wait 600
+key 9 down
+wait 100
+key 9 up
+wait 100
+expect playing 1
+expect chord_root 2
+tap PLAY
+wait 200
+# written with REC, stopped, on Home in progression 12 (empty): one chord a step, also when its keys go down one after another
+press HOME
+tapkey w11
+release HOME
+expect app_loop 12
+expect cbeat 0
+tap REC
+expect rec_chords 1
+key 9 down
+wait 100
+key 9 up
+wait 50
+expect loop_ch12_0 200
+expect cbeat 4
+# G, then the F below it much later: the same step becomes G7
+key 14 down
+wait 100
+expect loop_ch12_4 700
+key 12 down
+wait 100
+expect loop_ch12_4 706
+key 12 up
+wait 60
+key 14 up
+wait 50
+expect loop_ch12_4 706
+expect cbeat 8
+# a tap shorter than the wait is written too, and moves on one step
+tapkey 12
+wait 60
+expect loop_ch12_8 500
+expect cbeat 12
+tap REC
+wait 50
+# kept
+tap SAVE
+wait 300
+reboot
+wait 300
+expect easy 1

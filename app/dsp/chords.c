@@ -145,3 +145,28 @@ int chord_recognize(const uint8_t *notes, int n, chord_t *out)
     out->type = (uint8_t)t;
     return 1;
 }
+
+int chord_one_finger(const uint8_t *notes, int n, chord_t *out)
+{
+    uint32_t below = 0;
+    int hi = -1, lo = 128, i, np;
+    for (i = 0; i < n; i++) {
+        if (notes[i] > hi)
+            hi = notes[i];
+        if (notes[i] < lo)
+            lo = notes[i];
+    }
+    if (hi < 0)
+        return 0;
+    for (i = 0; i < n; i++)
+        below |= 1u << (notes[i] % 12u);
+    below &= ~(1u << (hi % 12));                     /* (the root an octave down says nothing) */
+    np = popcount12(below);
+    if (np > 2 || (np == 2 && hi - lo > 4))
+        return chord_recognize(notes, n, out);
+    out->root = (uint8_t)(hi % 12);
+    out->bass = CH_NOBASS;
+    i = (below & 0x54Au) != 0;                       /* a black key: C# D# F# G# A# */
+    out->type = (uint8_t)(below & 0xAB5u ? (i ? CH_MIN7 : CH_7) : i ? CH_MIN : CH_MAJ);
+    return 1;
+}

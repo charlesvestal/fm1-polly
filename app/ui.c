@@ -1134,11 +1134,16 @@ static int32_t take_beat(void)
 }
 static void take_poll(void);
 /* a chord recognised on the keys (chord_keys): written when REC writes chords, or into the take */
+/* the chord held keys make: fingered, or with Setup's ONE-FINGER CHORDS */
+static int keys_chord(const uint8_t *n, int cnt, chord_t *c)
+{
+    return proj.easy & 1u ? chord_one_finger(n, cnt, c) : chord_recognize(n, cnt, c);
+}
 static void chord_played(const uint8_t *n, int cnt)
 {
     chord_t ch;
     int prev = ui.centry, l, b;
-    if ((!ui.take && !ui.rec_chords) || !chord_recognize(n, cnt, &ch))
+    if ((!ui.take && !ui.rec_chords) || !keys_chord(n, cnt, &ch))
         return;
     ch = chord_shift(ch, xpose_now());           /* as heard (the engine moves the keys' chords too) */
     l = ui.take ? ui.take_loop : rec_loop();
@@ -1200,6 +1205,27 @@ static void chord_played(const uint8_t *n, int cnt)
 }
 /* the keys held as chords (KM_CHORD), to the chord recogniser (every change); a chord heard: written (REC); the keys
  * all up after a chord written at the cursor: it moves on a step */
+static void easy_sound(const uint8_t *n, int cnt);
+static void chord_heard(const uint8_t *n, int c)
+{
+    if (arr_keys_held(n, c, proj.easy & 1u)) {
+        app.played = 1;
+        sp_chord_keys(n, c);                     /* (the screen reader: the chord's name) */
+        easy_sound(n, c);
+        chord_played(n, c);
+    }
+}
+/* One-finger chords: one or two keys may be the start of more, so they count as a chord EASY_MS after the last of
+ * them went down, or when one is lifted first (a short tap) */
+#define EASY_MS 40u
+static void easy_poll(int now)
+{
+    uint8_t c = ui.ez_n;
+    if (c && (now || plat_ms() - ui.ez_t >= EASY_MS)) {
+        ui.ez_n = 0;
+        chord_heard(ui.ez_note, c);
+    }
+}
 static void chord_keys(void)
 {
     uint8_t n[NKEYS];
@@ -1207,14 +1233,23 @@ static void chord_keys(void)
     for (int i = 0; i < NKEYS; i++)
         if (ui.kmode[i] == KM_CHORD)
             n[c++] = ui.knote[i];
+    if (c < ui.cheld)
+        easy_poll(1);
     if (c < ui.cheld && ui.centry >= 0)
         ui.clifted = 1;                          /* a key up: the chord written is done */
-    ui.cheld = (uint8_t)c;
-    if (arr_keys_held(n, c)) {
-        app.played = 1;
-        sp_chord_keys(n, c);                     /* (the screen reader: the chord's name) */
-        chord_played(n, c);
+    if (proj.easy & 1u && c > ui.cheld && c < 3) {
+        ui.cheld = (uint8_t)c;
+        ui.ez_n = (uint8_t)c;
+        ui.ez_note[0] = n[0];
+        ui.ez_note[1] = n[c - 1];
+        ui.ez_t = plat_ms();
+        return;
     }
+    ui.ez_n = 0;
+    ui.cheld = (uint8_t)c;
+    chord_heard(n, c);
+    if (!c)
+        easy_sound(0, 0);
     if (!c && ui.centry >= 0) {
         if (ui.centry_step)
             cursor_move(1, step_beats());
@@ -1404,7 +1439,7 @@ static void chord_sound(int k, int on)
     const arr_trk_t *t = &app.trk[eslot()][SOUND_TRK];
     uint32_t ch = t->chan & 15u;
     if (on) {
-        if (arr_playing || ch == 9u || (ui.ksound >> k & 1u))
+        if (arr_playing || ch == 9u || (ui.ksound >> k & 1u) || proj.easy & 1u)   /* (easy_sound) */
             return;
         if (!ui.ksound) {                        /* (the first key: C1's sound, as the band would play it) */
             gm_midi(0xC0u | ch, t->program & 127u, 0);
@@ -1418,6 +1453,27 @@ static void chord_sound(int k, int on)
         ui.ksound &= ~(1u << k);
         gm_midi(0x80u | ui.ksound_ch[k], ui.ksound_note[k], 0);
     }
+}
+/* One-finger chords, stopped: the chord's notes sound, not the keys' (one key is a whole chord), from its root up on
+ * C1's channel, until the next chord or until every key is up (cnt 0) */
+static void easy_sound(const uint8_t *n, int cnt)
+{
+    const arr_trk_t *t = &app.trk[eslot()][SOUND_TRK];
+    chord_t c;
+    uint32_t m;
+    while (ui.ez_nsnd)
+        gm_midi(0x80u | ui.ez_ch, ui.ez_snd[--ui.ez_nsnd], 0);
+    if (!cnt || arr_playing || !(proj.easy & 1u) || (t->chan & 15u) == 9u || !keys_chord(n, cnt, &c))
+        return;
+    ui.ez_ch = t->chan & 15u;
+    gm_midi(0xC0u | ui.ez_ch, t->program & 127u, 0);
+    gm_midi(0xB0u | ui.ez_ch, 7, t->vol & 127u);
+    m = chord_tones(c.type);
+    for (int i = 0; i < 12 && ui.ez_nsnd < 4; i++)
+        if (m >> i & 1u) {
+            ui.ez_snd[ui.ez_nsnd] = (uint8_t)(54 + (c.root + 6) % 12 + i + xpose_now());   /* F#3.. as the keys' middle */
+            gm_midi(0x90u | ui.ez_ch, ui.ez_snd[ui.ez_nsnd++], 90);
+        }
 }
 /* Sound's preview: KNOB 1 (Sound) or PRESETS (the family) turned plays a short note in the new sound, on the
  * instrument's channel straight into the synth (as chord_sound: not out over MIDI), when it would not be heard
@@ -3585,7 +3641,7 @@ static void action_run(int a)
     case A_CLEAR_LOOP: act_clear_loop(); break;
     case A_CLEAR_CHORD: act_clear_chord(); break;
     case A_STEP: break;
-    case A_USB_AUDIO: case A_PC_AUDIO: break;
+    case A_USB_AUDIO: case A_PC_AUDIO: case A_EASY: break;
     case A_BT_AUDIO:                             /* (ALGORITHM or SEL: on or off) */
         bt_audio_set(!bt.want);
         say("BT AUDIO", bt.want ? "ON" : "OFF");
@@ -4234,6 +4290,11 @@ static void list_change(int32_t e)
         } else if (lst.row[lst.sel].id == A_PC_AUDIO) {   /* COMPUTER AUDIO: off, on (app_frame: plat_usb_play_gain) */
             if (proj.pc_audio != (uint8_t)(d > 0)) {
                 proj.pc_audio = (uint8_t)(d > 0);
+                mark_dirty();
+            }
+        } else if (lst.row[lst.sel].id == A_EASY) {   /* ONE-FINGER CHORDS: off, on */
+            if (proj.easy != (uint8_t)(d > 0)) {
+                proj.easy = (uint8_t)(d > 0);
                 mark_dirty();
             }
         } else if (lst.row[lst.sel].id == A_BT_AUDIO) {   /* BT AUDIO: off, on */
@@ -4929,7 +4990,7 @@ static void sp_chord(chord_t c)
 static void sp_chord_keys(const uint8_t *n, int cnt)
 {
     chord_t c;
-    if (!ann_on() || !chord_recognize(n, cnt, &c))
+    if (!ann_on() || !keys_chord(n, cnt, &c))
         return;
     sp_n = 0;
     sp_chord(chord_shift(c, xpose_now()));      /* (as heard: the engine moves the keys' chords too) */
@@ -5200,7 +5261,7 @@ static void sp_main(void)
         }
         sp_end(". ");
         if (app.mode == ARR_FREE && !app.played)
-            sp_cat("Play three keys for a chord");
+            sp_cat(proj.easy & 1u ? "Play a key for a chord" : "Play three keys for a chord");
         else if (alone || mine || arr_override || arr_playing) {
             sp_cat("Chord ");
             sp_chord(arr_chord_unpack(pl.chord));
@@ -5897,6 +5958,7 @@ void ui_frame(void)
     }                                            /* writing its first sections: still the song) */
     yours_poll();
     bt_poll();                                   /* (Bluetooth: the device list's look, what changed said) */
+    easy_poll(0);
     preview_poll();                              /* (Sound's preview: a sound just picked) */
     rec_follow_keys();
     leads_poll();

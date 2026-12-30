@@ -182,6 +182,9 @@ static struct {
     uint8_t rec_wrote;                               /* a chord written since REC (HOME's "chords land ..." goes) */
     int8_t centry;                                   /* the beat this hold of the keys wrote, -1 none */
     uint8_t centry_step;                             /* ... written at the cursor (it moves on when the keys are all up) */
+    uint8_t ez_n, ez_note[3];                        /* one-finger chords: keys waiting to be a chord (chord_keys) */
+    uint32_t ez_t;                                   /* ... since when */
+    uint8_t ez_snd[4], ez_nsnd, ez_ch;               /* ... stopped: the chord's notes sounding, their channel */
     uint8_t clifted, cheld;                          /* a key of that chord lifted since; the chord keys held */
     /* REC on HOME in FREE: a new loop's take. 0 off, 1 waiting for PLAY, 2 on (from beat take_b0 of arr_beats) */
     uint8_t take, take_loop, take_any;               /* the loop it fills (the first empty one); a chord written */
@@ -274,7 +277,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_EASY, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -282,7 +285,7 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "MEMORY", "CLEAR CHORD", "STEP", "STYLE TEMPO",
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
-                                                  "LOOK AGAIN", "FORGET"};
+                                                  "LOOK AGAIN", "FORGET", "ONE-FINGER CHORDS"};
 #define LIST_ROWS 24
 #define LIST_SHOWN 10                                /* rows on screen (the list covers the knobs) */
 static struct {
@@ -1409,7 +1412,7 @@ static void draw_home(void)
     if (alone) {                                     /* FREE: the chord, big, in a box across; the line under it */
         cv_round(8, 24, 224, HOME_FREE_H, 6, K_PANEL);
         if (fresh)
-            text_c(120, cap_y(24, HOME_FREE_H, &FONT_B), &FONT_B, "Play three keys for a chord", K_DIM);
+            text_c(120, cap_y(24, HOME_FREE_H, &FONT_B), &FONT_B, proj.easy & 1u ? "Play a key for a chord" : "Play three keys for a chord", K_DIM);
         else {
             chord_name(arr_chord_unpack(pl.chord), t);   /* (teal: the band plays it now) */
             text_c(120, cap_y(24, HOME_FREE_H, &FONT_L), &FONT_L, t, play ? K_TEAL : K_TEXT);
@@ -4337,7 +4340,7 @@ static void page_footer(char *t)
                : k == LK_ACTION ? "SELECT move|SEL do it|HOME back"
                : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_USB_AUDIO ||
                                   lst.row[lst.sel].id == A_PC_AUDIO || lst.row[lst.sel].id == A_BT_AUDIO ||
-                                  lst.row[lst.sel].id == A_BT_MIDI)
+                                  lst.row[lst.sel].id == A_BT_MIDI || lst.row[lst.sel].id == A_EASY)
                  ? "SELECT move|ALGO set|HOME back"
                : k == LK_PICK ? "ALGO pick|SEL do it|HOME back"
                : k == LK_SUB ? "SELECT move|SEL open|HOME back"
@@ -4928,6 +4931,7 @@ static void list_build(void)
         bt_adev_text(adev);
         list_add(ACTION_NAME[A_BT_ADEV], adev, LK_SUB, A_BT_ADEV);
         list_add(ACTION_NAME[A_BT_MIDI], bt.midi ? "on" : "off", LK_PICK, A_BT_MIDI);
+        list_add(ACTION_NAME[A_EASY], PCA_NAME[proj.easy & 1u], LK_PICK, A_EASY);
     }
     if (lst.sel >= lst.n)
         lst.sel = (uint8_t)(lst.n ? lst.n - 1 : 0);

@@ -165,6 +165,33 @@ int main(void)
         uint8_t n[2] = {60, 64};
         chord_t c;
         CHECK(!chord_recognize(n, 2, &c), "two notes: no chord");
+        CHECK(!chord_one_finger(n, 0, &c), "one finger: no keys, no chord");
+        /* one-finger chords: every root, each black and white key up to an octave below it, both beside it */
+        for (int r = 60; r < 72; r++) {
+            uint8_t k[3] = {(uint8_t)r, 0, 0};
+            CHECK(chord_one_finger(k, 1, &c) && c.root == r % 12 && c.type == CH_MAJ && c.bass == CH_NOBASS, "one key %d", r);
+            for (int d = 1; d < 12; d++) {
+                int pc = (r - d) % 12, bl = pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10;
+                k[1] = (uint8_t)(r - d);
+                CHECK(chord_one_finger(k, 2, &c) && c.root == r % 12 && c.type == (bl ? CH_MIN : CH_7), "%d and %d below", r, d);
+            }
+            for (int d = 1; d < 5; d++)
+                for (int e = d + 1; e < 5; e++) {
+                    int p = (r - d) % 12, q = (r - e) % 12;
+                    int pb = p == 1 || p == 3 || p == 6 || p == 8 || p == 10, qb = q == 1 || q == 3 || q == 6 || q == 8 || q == 10;
+                    k[1] = (uint8_t)(r - d);
+                    k[2] = (uint8_t)(r - e);
+                    CHECK(chord_one_finger(k, 3, &c) && c.root == r % 12 &&
+                          c.type == (pb && qb ? CH_MIN : pb || qb ? CH_MIN7 : CH_7), "%d with %d and %d below", r, d, e);
+                }
+        }
+        /* a fingered triad, any inversion, reads the same with it on */
+        for (int r = 48; r < 60; r++)
+            for (int m = 0; m < 2; m++)
+                for (int v = 0; v < 3; v++) {
+                    uint8_t k[3] = {(uint8_t)(r + (v > 0 ? 12 : 0)), (uint8_t)(r + (m ? 3 : 4) + (v > 1 ? 12 : 0)), (uint8_t)(r + 7)};
+                    CHECK(chord_one_finger(k, 3, &c) && c.root == r % 12 && c.type == (m ? CH_MIN : CH_MAJ), "fingered %d", r);
+                }
     }
     printf("%d checks, %d failures\n%s\n", checks, fails, fails ? "CHORDS TEST FAILED" : "chords test passed");
     return fails ? 1 : 0;

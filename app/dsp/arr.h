@@ -390,12 +390,12 @@ extern volatile uint8_t arr_override;            /* a chord from the keys holds 
 extern volatile uint32_t arr_beats;              /* beats since PLAY (REC in FREE measures its take with it; a
                                                   * count-in not counted: 0 until the band's tick 0) */
 /* live chords (fingered): the keys held, as MIDI notes, called on every change (one caller: the main loop).
- * Recognised (chord_recognize) here, only when a key was pressed (the set grew), and set as the chord; in LOOP
+ * Recognised (chord_recognize; easy: chord_one_finger) here, only when a key was pressed (the set grew), and set as the chord; in LOOP
  * and SONG it holds until the source's next chord change; keys lifted one by one never re-recognise. The chord
  * sounding is the one recognised moved by the transpose (+ the row's key in SONG: arr_set_transpose). 1 = a new chord; 0 = none (no key pressed, fewer
  * than 3 pitch classes, or no type fits): the chord stays as it was. The app calls arr_keys_held(0, 0) when
  * chord entry (CHORD) is switched on, so keys already held then count as pressed anew. */
-int arr_keys_held(const uint8_t *notes, int n);
+int arr_keys_held(const uint8_t *notes, int n, int easy);
 /* a track muted (live, in every slot, until unmuted; the app keeps them per song): its notes end at once. trk
  * ARR_LD1, ARR_LD1 + 1: a lead track (in SONG by hand, until the next row, whose lmute then plays) */
 void arr_track_mute(int trk, int on);

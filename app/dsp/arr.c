@@ -113,7 +113,7 @@ void arr_rows_deleted(uint32_t m)
 }
 void arr_set_transpose(int s) { post(C_TRANSPOSE, (uint32_t)(int32_t)(s < -6 ? -6 : s > 5 ? 5 : s) & 0xFFu, 0); }
 static uint32_t keys_prev[4];                      /* the keys held at the last call (the caller's thread) */
-int arr_keys_held(const uint8_t *notes, int n)    /* in the caller's thread: chords.c has no state */
+int arr_keys_held(const uint8_t *notes, int n, int easy)    /* in the caller's thread: chords.c has no state */
 {
     uint32_t now[4] = {0, 0, 0, 0}, grew = 0;
     chord_t c;
@@ -125,7 +125,7 @@ int arr_keys_held(const uint8_t *notes, int n)    /* in the caller's thread: cho
         grew |= now[k] & ~keys_prev[k];
         keys_prev[k] = now[k];
     }
-    if (!grew || n < 3 || !chord_recognize(notes, n, &c))    /* keys lifted: the chord stays (fingered) */
+    if (!grew || !(easy ? chord_one_finger : chord_recognize)(notes, n, &c))    /* keys lifted: the chord stays (fingered) */
         return 0;
     post(C_LIVE, arr_chord_pack(c), 0);
     return 1;

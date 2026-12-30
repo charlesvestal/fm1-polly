@@ -1817,7 +1817,7 @@ static void test_loop_override(void)              /* a played chord holds until 
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(0.3f * BAR));
-    CHECK(arr_keys_held(f, 3) == 1, "F played");
+    CHECK(arr_keys_held(f, 3, 0) == 1, "F played");
     run_to((uint32_t)(0.9f * BAR));
     CHECK(root_at(0.5f * BAR) == 5 && arr_override == 1, "F holds (%d), override shown", root_at(0.5f * BAR));
     run_to((uint32_t)(1.1f * BAR));
@@ -1855,7 +1855,7 @@ static void test_transpose_held(void)            /* a transpose moves the chord 
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(0.05f * BAR));
-    arr_keys_held(f, 3);                           /* F on beat 0, the loop's C beat */
+    arr_keys_held(f, 3, 0);                           /* F on beat 0, the loop's C beat */
     run_to((uint32_t)(0.15f * BAR));
     arr_set_transpose(0);                          /* no-op: the keys' F stays */
     run_to((uint32_t)(0.6f * BAR));
@@ -1957,7 +1957,7 @@ static void test_loop_intro_keys(void)
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(1.3f * BAR));
-    arr_keys_held(f, 3);
+    arr_keys_held(f, 3, 0);
     arr_section(SEC_INTRO);
     run_to((uint32_t)(1.8f * BAR));
     CHECK(arr_chord_unpack(arr_chord_now).root == 5 && arr_override == 1, "F from the keys (%d %d)", arr_chord_unpack(arr_chord_now).root,
@@ -1966,8 +1966,8 @@ static void test_loop_intro_keys(void)
     CHECK(arr_sect == SEC_INTRO && arr_chord_unpack(arr_chord_now).root == 0 && arr_override == 0, "the Intro: C, the keys' F over (%d %d %d)",
           arr_sect, arr_chord_unpack(arr_chord_now).root, arr_override);
     /* played in the Intro: held to its end; Main A's first beat (C, a change) ends it */
-    arr_keys_held(0, 0);
-    arr_keys_held(d, 3);
+    arr_keys_held(0, 0, 0);
+    arr_keys_held(d, 3, 0);
     run_to((uint32_t)(2.9f * BAR));
     CHECK(arr_chord_unpack(arr_chord_now).root == 2 && arr_override == 1, "D from the keys in the Intro (%d %d)",
           arr_chord_unpack(arr_chord_now).root, arr_override);
@@ -1987,7 +1987,7 @@ static void test_loop_intro_keys(void)
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(0.3f * BAR));
-    arr_keys_held(f, 3);
+    arr_keys_held(f, 3, 0);
     arr_section(SEC_INTRO);
     run_to((uint32_t)(2.5f * BAR));
     CHECK(arr_sect == SEC_A && arr_chord_unpack(arr_chord_now).root == 5 && arr_override == 1, "F through the Intro, into Main A (%d %d %d)",
@@ -2008,7 +2008,7 @@ static void test_loop_intro_keys(void)
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(0.6f * BAR));
-    arr_keys_held(f, 3);
+    arr_keys_held(f, 3, 0);
     arr_section(SEC_INTRO);
     run_to((uint32_t)(BAR - 300));
     arr_edit(1);
@@ -2031,7 +2031,7 @@ static void test_loop_busy_override(void)       /* a change missed while busy en
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(0.5f * BAR));
-    arr_keys_held(f, 3);
+    arr_keys_held(f, 3, 0);
     run_to((uint32_t)(0.9f * BAR));
     arr_edit(1);                                   /* busy across G's bar line, and the beat after */
     run_to((uint32_t)(1.3f * BAR));
@@ -2125,14 +2125,14 @@ static void test_live_chords(void)
     load_slots(4);
     arr_play(1);
     run_to((uint32_t)(0.3f * BAR));
-    CHECK(arr_keys_held(am, 3) == 1, "A C E recognised");
+    CHECK(arr_keys_held(am, 3, 0) == 1, "A C E recognised");
     run_to((uint32_t)(BAR + 512));
     CHECK(arr_chord_unpack(arr_chord_now).root == 9 && arr_chord_unpack(arr_chord_now).type == CH_MIN, "Am");
     CHECK(root_at(0.5f * BAR) == 9, "the band follows (%d)", root_at(0.5f * BAR));
-    CHECK(arr_keys_held(0, 0) == 0 && arr_keys_held(two, 2) == 0, "released, or two notes: no chord");
+    CHECK(arr_keys_held(0, 0, 0) == 0 && arr_keys_held(two, 2, 0) == 0, "released, or two notes: no chord");
     run_to((uint32_t)(2 * BAR + 512));
     CHECK(arr_chord_unpack(arr_chord_now).root == 9 && root_at(2 * BAR) == 9, "fingered: released, Am stays");
-    CHECK(arr_keys_held(e7, 4) == 1, "E G# B D");
+    CHECK(arr_keys_held(e7, 4, 0) == 1, "E G# B D");
     run_blocks(2);
     CHECK(arr_chord_unpack(arr_chord_now).root == 4 && arr_chord_unpack(arr_chord_now).type == CH_7, "E7");
     /* a loop picked at 2.5 bars starts at the bar line (C); the keys' Am holds until the loop's next entry */
@@ -2140,7 +2140,7 @@ static void test_live_chords(void)
     run_to((uint32_t)(2.5f * BAR));
     arr_mode_loop(0);
     run_to((uint32_t)(3.1f * BAR));
-    arr_keys_held(am, 3);
+    arr_keys_held(am, 3, 0);
     run_to((uint32_t)(5 * BAR + 512));
     CHECK(root_at(3 * BAR) == 0, "the loop from the bar line: C (%d)", root_at(3 * BAR));
     CHECK(root_at(3.5f * BAR) == 9 && root_at(4 * BAR) == 7, "the keys' Am until the loop's G (%d %d)", root_at(3.5f * BAR), root_at(4 * BAR));
@@ -2208,18 +2208,18 @@ static void test_keys_release(void)           /* lifting keys one by one keeps t
     loops_reset();
     load_slots(4);
     arr_play(1);
-    CHECK(arr_keys_held(g7, 4) == 1, "G7");
+    CHECK(arr_keys_held(g7, 4, 0) == 1, "G7");
     run_blocks(2);
     CHECK(arr_chord_unpack(arr_chord_now).root == 7 && arr_chord_unpack(arr_chord_now).type == CH_7, "G7 set");
-    CHECK(arr_keys_held(no_g, 3) == 0, "G lifted (B D F): not a new chord");
-    arr_keys_held(no_b, 2);
-    arr_keys_held(0, 0);
+    CHECK(arr_keys_held(no_g, 3, 0) == 0, "G lifted (B D F): not a new chord");
+    arr_keys_held(no_b, 2, 0);
+    arr_keys_held(0, 0, 0);
     run_blocks(2);
     CHECK(arr_chord_unpack(arr_chord_now).root == 7 && arr_chord_unpack(arr_chord_now).type == CH_7, "released one by one: G7 stays");
-    CHECK(arr_keys_held(c, 3) == 1, "pressed again: C");
+    CHECK(arr_keys_held(c, 3, 0) == 1, "pressed again: C");
     run_blocks(2);
     CHECK(arr_chord_unpack(arr_chord_now).root == 0 && arr_chord_unpack(arr_chord_now).type == CH_MAJ, "C set");
-    arr_keys_held(0, 0);
+    arr_keys_held(0, 0, 0);
     arr_play(0);
     run_blocks(1);
 }
@@ -4436,7 +4436,7 @@ static void test_keys_transpose(void)
     arr_set_transpose(2);
     arr_play(1);
     run_to((uint32_t)(0.05f * BAR));
-    CHECK(arr_keys_held(c, 3) == 1, "FREE: C recognised");
+    CHECK(arr_keys_held(c, 3, 0) == 1, "FREE: C recognised");
     run_to((uint32_t)(0.6f * BAR));
     CHECK(root_at(0.25f * BAR) == 2 && arr_chord_unpack(arr_chord_now).root == 2, "FREE +2: C played sounds D (%d)", root_at(0.25f * BAR));
     arr_set_transpose(-1);
@@ -4454,7 +4454,7 @@ static void test_keys_transpose(void)
     arr_mode_loop(0);
     arr_play(1);
     run_to((uint32_t)(0.3f * BAR));
-    arr_keys_held(f, 3);
+    arr_keys_held(f, 3, 0);
     run_to((uint32_t)(0.9f * BAR));
     CHECK(root_at(0.5f * BAR) == 7 && arr_override == 1, "LOOP +2: F played sounds G, held (%d)", root_at(0.5f * BAR));
     arr_set_transpose(3);
@@ -4477,7 +4477,7 @@ static void test_keys_transpose(void)
     arr_play(1);
     run_to((uint32_t)(0.3f * BAR));
     CHECK(root_at(0.f) == 11, "SONG row 1: C, +2 -3: B (%d)", root_at(0.f));
-    arr_keys_held(f, 3);
+    arr_keys_held(f, 3, 0);
     run_to((uint32_t)(0.9f * BAR));
     CHECK(root_at(0.5f * BAR) == 4, "SONG +2, key -3: F played sounds E (%d)", root_at(0.5f * BAR));
     run_to((uint32_t)(1.1f * BAR));

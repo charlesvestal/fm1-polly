@@ -15,10 +15,10 @@ expect list_has_AUDIO_DEVICE 1
 expect list_has_BT_MIDI 1
 turn SELECT 3
 wait 300
-said BT AUDIO off, 8 of 10
+said BT AUDIO off, 8 of 11
 turn SELECT 1
 wait 300
-said AUDIO DEVICE choose, a list, 9 of 10
+said AUDIO DEVICE choose, a list, 9 of 11
 shot setup_list.png
 tap SEL
 expect list_bt 1

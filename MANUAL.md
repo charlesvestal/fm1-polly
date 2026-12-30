@@ -446,6 +446,24 @@ On Home and the Progression page, the keys play chords.
   chord lands on the nearest beat. The first chord of a bar is the one exception. If you play it during the
   bar's first beat, it lands on the downbeat, so a chord that's a little late still counts as being on the one.
 
+### One-finger chords
+
+You can also play chords with one or two keys, as on many home keyboards. On Setup, press **SEL**, turn **SELECT**
+down to ONE-FINGER CHORDS, and turn **ALGO** to **on**. It's off by default.
+
+| Hold | You get | Example |
+| --- | --- | --- |
+| one key | a major chord | C |
+| a key and any black key below it | a minor chord | C with the B♭ below it is Cm |
+| a key and any white key below it | a 7th chord | C with the B below it is C7 |
+| a key with a black and a white key just below it | a minor 7th chord | C with the B and B♭ below it is Cm7 |
+
+- The highest key you hold is always the root.
+- For a minor 7th, keep all three keys close together, within four semitones.
+- Chords of three or more notes still work as usual, so you can mix both ways of playing.
+- When the band is stopped, you hear the whole chord while you hold the keys.
+- Polly waits a moment for a second key before it changes the chord, so press the keys together.
+
 ### The chord types
 
 Polly knows 25 chord types.

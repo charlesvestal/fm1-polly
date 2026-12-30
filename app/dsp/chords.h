@@ -29,3 +29,7 @@ uint16_t chord_tones(int type);                  /* bit i: i semitones over the 
  * notes make, that chord (inversions: E G C is C; A C E G is Am7); else a slash bass under the chord the notes
  * above it make (D under C E G: C/D; Bb under C E G: C/Bb) */
 int chord_recognize(const uint8_t *notes, int n, chord_t *out);
+/* one-finger chords: the highest key is the root. Alone: major; with a black key below it: minor; a white key: 7;
+ * both: m7. Up to two pitch classes at any distance, three within a major third (a fingered chord's keys are always
+ * further apart); anything else is read by chord_recognize. 1 = a chord in *out */
+int chord_one_finger(const uint8_t *notes, int n, chord_t *out);
